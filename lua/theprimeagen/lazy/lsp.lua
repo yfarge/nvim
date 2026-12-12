@@ -8,7 +8,6 @@ return {
         "hrsh7th/cmp-path",
         "hrsh7th/nvim-cmp",
         "j-hui/fidget.nvim",
-        "stevearc/conform.nvim",
         "williamboman/mason-lspconfig.nvim",
         "williamboman/mason.nvim",
     },
@@ -31,31 +30,29 @@ return {
         ---------------------------------------------------------------------
         require("fidget").setup({})
         require("mason").setup()
+        -- Defaults for every server (Neovim 0.11+ vim.lsp.config API)
+        vim.lsp.config("*", { capabilities = capabilities })
+
+        vim.lsp.config("lua_ls", {
+            settings = {
+                Lua = {
+                    diagnostics = { globals = { "vim" } },
+                    workspace = { checkThirdParty = false },
+                    format = {
+                        enable = true,
+                        defaultConfig = { indent_style = "space", indent_size = "2" },
+                    },
+                },
+            },
+        })
+
+        -- mason-lspconfig v2 enables every installed server automatically.
+        -- denols is excluded so it doesn't attach alongside ts_ls (the deno
+        -- binary stays installed because peek.nvim needs it); stylua is only
+        -- used as a conform formatter, not as a language server.
         require("mason-lspconfig").setup({
             ensure_installed = { "lua_ls", "rust_analyzer", "ts_ls", "gopls" },
-            handlers = {
-                -- Default handler
-                function(server_name)
-                    require("lspconfig")[server_name].setup({ capabilities = capabilities })
-                end,
-
-                -- Lua LSP customization
-                ["lua_ls"] = function()
-                    require("lspconfig").lua_ls.setup({
-                        capabilities = capabilities,
-                        settings = {
-                            Lua = {
-                                diagnostics = { globals = { "vim" } },
-                                workspace = { checkThirdParty = false },
-                                format = {
-                                    enable = true,
-                                    defaultConfig = { indent_style = "space", indent_size = "2" },
-                                },
-                            },
-                        },
-                    })
-                end,
-            },
+            automatic_enable = { exclude = { "denols", "stylua" } },
         })
 
         ---------------------------------------------------------------------
@@ -66,7 +63,7 @@ return {
         cmp.setup({
             snippet = {
                 expand = function(args)
-                    require("luasnip").lsp_expand(args.body)
+                    vim.snippet.expand(args.body)
                 end,
             },
             mapping = cmp.mapping.preset.insert({
@@ -76,7 +73,6 @@ return {
                 ["<C-Space>"] = cmp.mapping.complete(),
             }),
             sources = cmp.config.sources({
-                { name = "copilot", group_index = 2 },
                 { name = "nvim_lsp" },
             }, {
                 { name = "buffer" },
@@ -91,7 +87,7 @@ return {
                 focusable = false,
                 style = "minimal",
                 border = "rounded",
-                source = "always",
+                source = true,
                 header = "",
                 prefix = "",
             },
